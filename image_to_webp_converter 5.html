@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebP Squish — Image Compressor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00c97a;
+    --green-dark: #00a362;
+    --green-light: #e6fff4;
+    --navy: #0d1b2a;
+    --navy-mid: #1a2e42;
+    --slate: #4a6070;
+    --muted: #8fa3b0;
+    --border: #dce8f0;
+    --bg: #f4f9fc;
+    --white: #ffffff;
+    --danger: #ff4d6d;
+    --warn: #f59e0b;
+    --radius: 16px;
+    --shadow: 0 4px 24px rgba(13,27,42,0.08);
+    --shadow-lg: 0 16px 48px rgba(13,27,42,0.14);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 12px rgba(13,27,42,0.06);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--navy);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--navy);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .nav-badge {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-left: 4px;
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  .nav-link {
+    color: var(--slate);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  .nav-link:hover { color: var(--navy); }
+
+  .btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-primary:hover { background: var(--navy-mid); transform: translateY(-1px); }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #1a3550 60%, #0d2a40 100%);
+    padding: 1.2rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(0,201,122,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 30%, rgba(0,150,255,0.08) 0%, transparent 50%);
+  }
+
+  /* Floating blobs */
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.15;
+    animation: float 8s ease-in-out infinite;
+  }
+
+  .blob-1 { width: 300px; height: 300px; background: var(--green); top: -80px; left: -60px; animation-delay: 0s; }
+  .blob-2 { width: 200px; height: 200px; background: #3b82f6; top: 30%; right: 5%; animation-delay: 3s; }
+  .blob-3 { width: 180px; height: 180px; background: var(--green); bottom: -40px; right: 30%; animation-delay: 6s; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-20px) scale(1.05); }
+  }
+
+  .hero-inner { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,201,122,0.15);
+    border: 1px solid rgba(0,201,122,0.3);
+    color: #5fffb8;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .hero h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero h1 span { color: var(--green); }
+
+  .hero p {
+    font-size: 0.88rem;
+    color: rgba(255,255,255,0.65);
+    max-width: 480px;
+    margin: 0 auto 1rem;
+    line-height: 1.6;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .stat {
+    text-align: center;
+    color: var(--white);
+  }
+
+  .stat-num {
+    font-family: 'Sora', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 1px;
+  }
+
+  /* MAIN CARD */
+  .main-section {
+    max-width: 860px;
+    margin: -2rem auto 1.5rem;
+    padding: 0 1.5rem;
+    position: relative;
+    z-index: 10;
+  }
+
+  .converter-card {
+    background: var(--white);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .card-header {
+    background: linear-gradient(135deg, #f8feff 0%, #eefdf7 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .target-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--white);
+    border: 1.5px solid var(--green);
+    border-radius: 30px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    box-shadow: 0 2px 8px rgba(0,201,122,0.15);
+  }
+
+  .target-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+
+  .card-header-text { font-size: 13px; color: var(--slate); font-weight: 500; }
+  .card-header-text strong { color: var(--navy); }
+
+  .card-body { padding: 1rem 1.25rem; }
+
+  /* DROP ZONE */
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0,201,122,0.04) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  #drop-zone:hover, #drop-zone.drag-over {
+    border-color: var(--green);
+    background: var(--green-light);
+    transform: scale(1.005);
+  }
+
+  #drop-zone:hover::before, #drop-zone.drag-over::before { opacity: 1; }
+
+  .upload-illustration {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 0.75rem;
+    position: relative;
+  }
+
+  /* SVG box illustration */
+  .upload-box-svg {
+    width: 60px;
+    height: 60px;
+    filter: drop-shadow(0 8px 16px rgba(0,201,122,0.25));
+    transition: transform 0.3s;
+  }
+
+  #drop-zone:hover .upload-box-svg {
+    transform: translateY(-4px);
+    filter: drop-shadow(0 12px 20px rgba(0,201,122,0.35));
+  }
+
+  .drop-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+
+  .drop-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .format-tags {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .fmt-tag {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--slate);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+  }
+
+  /* ACTIONS BAR */
+  .actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.25rem;
+    min-height: 40px;
+  }
+
+  .summary-text { font-size: 13px; color: var(--slate); font-weight: 500; }
+
+  .btn-group { display: flex; gap: 8px; }
+
+  .btn-ghost {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--white);
+    color: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.18s;
+  }
+
+  .btn-ghost:hover { border-color: var(--navy); background: var(--navy); color: var(--white); }
+
+  .btn-danger {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1.5px solid #ffd6de;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #fff5f7;
+    color: var(--danger);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.18s;
+  }
+
+  .btn-danger:hover { background: var(--danger); color: var(--white); border-color: var(--danger); }
+
+  /* RESULTS */
+  #results { display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; max-height: 400px; overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
+
+  #results::-webkit-scrollbar { width: 5px; }
+  #results::-webkit-scrollbar-track { background: var(--bg); border-radius: 10px; }
+  #results::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  #results::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .result-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.875rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.25s ease forwards;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 8px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--white);
+  }
+
+  .result-info { flex: 1; min-width: 0; }
+
+  .result-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .result-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .result-size { font-size: 12px; color: var(--slate); }
+
+  .badge-saved {
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .badge-warn {
+    font-size: 11px;
+    font-weight: 700;
+    background: #fff7ed;
+    color: var(--warn);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .btn-download {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    background: var(--navy);
+    color: var(--white);
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.18s;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn-download:hover { background: var(--green-dark); transform: translateY(-1px); }
+
+  /* FEATURES SECTION */
+  .features {
+    max-width: 860px;
+    margin: 0 auto 2rem;
+    padding: 0 1.5rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .feature-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+
+  .feature-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+  .feature-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    font-size: 20px;
+  }
+
+  .feature-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+
+  .feature-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* SPINNER */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    background: var(--white);
+  }
+
+  footer a { color: var(--green-dark); text-decoration: none; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 2L18 7V13L10 18L2 13V7L10 2Z" stroke="#00c97a" stroke-width="1.5" fill="none"/>
+        <path d="M10 6L14 8.5V13.5L10 16L6 13.5V8.5L10 6Z" fill="#00c97a" opacity="0.3"/>
+      </svg>
+    </div>
+    WebP Squish
+    <span class="nav-badge">FREE</span>
+  </a>
+  <div class="nav-right">
+    <a href="#" class="nav-link">How it works</a>
+    <a href="#" class="nav-link">Formats</a>
+    <button class="btn-primary">Get API Access</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="hero-inner">
+    <div class="hero-tag">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="5"/></svg>
+      100% Free · No Sign-up
+    </div>
+    <h1>Compress Images to <span>WebP</span><br>In Seconds</h1>
+    <p>Drop your PNG, JPG, BMP, GIF or TIFF images. We'll shrink them to under 100 KB in WebP format — automatically, right in your browser.</p>
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num">100KB</div>
+        <div class="stat-label">Fixed target size</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">80%+</div>
+        <div class="stat-label">Average savings</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Browser-side privacy</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONVERTER -->
+<div class="main-section">
+  <div class="converter-card">
+    <div class="card-header">
+      <span class="card-header-text">Target: <strong>WebP · ≤100 KB per image</strong></span>
+      <div class="target-pill">
+        <div class="target-dot"></div>
+        Fixed at 100 KB
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="drop-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="event.preventDefault(); this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDrop(event)">
+
+        <div class="upload-illustration">
+          <svg class="upload-box-svg" viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+            <!-- Box body -->
+            <polygon points="45,18 78,32 78,62 45,76 12,62 12,32" fill="#0d1b2a" opacity="0.08"/>
+            <polygon points="45,18 78,32 45,46 12,32" fill="#00c97a" opacity="0.85"/>
+            <polygon points="45,46 78,32 78,62 45,76" fill="#00a362"/>
+            <polygon points="45,46 12,32 12,62 45,76" fill="#00c97a" opacity="0.7"/>
+            <!-- Arrow up -->
+            <g transform="translate(45,32)">
+              <line x1="0" y1="8" x2="0" y2="-8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+              <polyline points="-5,-3 0,-9 5,-3" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="drop-title">Drop your images here!</div>
+        <div class="drop-sub">Up to 50 images · PNG, JPG, BMP, GIF, TIFF · or a ZIP archive<br>Your files never leave your device</div>
+
+        <div class="format-tags">
+          <span class="fmt-tag">PNG</span>
+          <span class="fmt-tag">JPG</span>
+          <span class="fmt-tag">BMP</span>
+          <span class="fmt-tag">GIF</span>
+          <span class="fmt-tag">TIFF</span>
+          <span class="fmt-tag">ZIP</span>
+          <span class="fmt-tag">→ WebP</span>
+        </div>
+
+        <input type="file" id="file-input" accept="image/*,.zip,application/zip,application/x-zip-compressed" multiple style="display:none" onchange="handleFiles(this.files)">
+      </div>
+
+      <div class="actions-bar">
+        <span class="summary-text" id="summary"></span>
+        <div class="btn-group">
+          <button id="dl-zip-btn" class="btn-ghost" onclick="downloadZip()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download ZIP
+          </button>
+          <button id="clear-btn" class="btn-danger" onclick="clearAll()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div id="results"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#eefdf7;">🔒</div>
+      <div class="feature-title">Private by Design</div>
+      <div class="feature-desc">All processing happens in your browser. Your images are never uploaded to any server.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#eff6ff;">⚡</div>
+      <div class="feature-title">Instant Conversion</div>
+      <div class="feature-desc">Converts multiple images at once using adaptive quality to hit the 100 KB target.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#fdf4ff;">📦</div>
+      <div class="feature-title">Batch ZIP Support</div>
+      <div class="feature-desc">Upload a ZIP of images and download all converted WebPs in a single ZIP file.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#fff7ed;">🎯</div>
+      <div class="feature-title">Fixed 100 KB Target</div>
+      <div class="feature-desc">We auto-adjust quality to keep each image at or below 100 KB — no slider needed.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Made with ♥ · 100% client-side · <a href="#">Privacy Policy</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const FIXED_KB = 100;
+let files = [];
+let results = [];
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+}
+
+async function handleFiles(fileList) {
+  const arr = Array.from(fileList);
+  const zips = arr.filter(f => f.name.endsWith('.zip') || f.type === 'application/zip' || f.type === 'application/x-zip-compressed');
+  const imgs = arr.filter(f => f.type.startsWith('image/'));
+  for (const zip of zips) {
+    const extracted = await extractImagesFromZip(zip);
+    files = [...files, ...extracted];
+  }
+  files = [...files, ...imgs];
+  reprocess();
+}
+
+async function extractImagesFromZip(zipFile) {
+  try {
+    const jszip = new JSZip();
+    const zip = await jszip.loadAsync(zipFile);
+    const imageFiles = [];
+    const imageTypes = { 'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','gif':'image/gif','bmp':'image/bmp','tiff':'image/tiff','tif':'image/tiff','webp':'image/webp' };
+    const promises = [];
+    zip.forEach((relPath, zipEntry) => {
+      const ext = relPath.split('.').pop().toLowerCase();
+      if (!zipEntry.dir && imageTypes[ext]) {
+        promises.push(
+          zipEntry.async('blob').then(blob => {
+            imageFiles.push(new File([blob], zipEntry.name.split('/').pop(), { type: imageTypes[ext] }));
+          })
+        );
+      }
+    });
+    await Promise.all(promises);
+    return imageFiles;
+  } catch(e) { return []; }
+}
+
+async function reprocess() {
+  if (!files.length) return;
+  const container = document.getElementById('results');
+  container.innerHTML = '';
+  results = [];
+  updateSummary(0, files.length, false);
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = `<div style="width:48px;height:48px;background:var(--bg);border-radius:8px;flex-shrink:0;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;"><span class="spin" style="font-size:18px;">⟳</span></div><span style="font-size:13px;color:var(--slate);flex:1;">Converting <strong style="color:var(--navy);">${file.name}</strong>…</span>`;
+    container.appendChild(card);
+    try {
+      const result = await convertToWebP(file, FIXED_KB);
+      results.push({ file, result });
+      renderCard(card, file, result);
+      updateSummary(results.length, files.length, false);
+    } catch(e) {
+      card.innerHTML = `<span style="font-size:20px;">❌</span><span style="font-size:13px;color:var(--danger);">Failed: ${file.name}</span>`;
+    }
+  }
+  updateSummary(results.length, files.length, true);
+}
+
+function updateSummary(done, total, finished) {
+  const el = document.getElementById('summary');
+  const zipBtn = document.getElementById('dl-zip-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  if (!total) { el.textContent = ''; return; }
+  if (!finished) {
+    el.textContent = `Converting ${done} / ${total}…`;
+    zipBtn.style.display = 'none';
+    clearBtn.style.display = 'none';
+  } else {
+    const totalOrigKB = files.reduce((s,f)=>s+f.size/1024,0);
+    const totalNewKB = results.reduce((s,r)=>s+r.result.kb,0);
+    const saved = Math.round((1 - totalNewKB/totalOrigKB)*100);
+    el.textContent = `${results.length} image${results.length>1?'s':''} converted · ${saved > 0 ? saved+'%' : '0%'} saved`;
+    if (results.length > 1) { zipBtn.style.display = 'flex'; }
+    clearBtn.style.display = 'flex';
+  }
+}
+
+function clearAll() {
+  files = []; results = [];
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('summary').textContent = '';
+  document.getElementById('dl-zip-btn').style.display = 'none';
+  document.getElementById('clear-btn').style.display = 'none';
+  document.getElementById('file-input').value = '';
+}
+
+function convertToWebP(file, maxKB) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      canvas.toBlob(initial => {
+        const initKB = initial ? initial.size / 1024 : 9999;
+        if (initKB <= maxKB) { resolve({ blob: initial, kb: Math.round(initKB*10)/10, quality: 92 }); return; }
+        let quality = 0.90, attempts = 0;
+        const tryCompress = () => {
+          canvas.toBlob(b => {
+            if (!b) return reject(new Error('toBlob failed'));
+            const kb = b.size / 1024;
+            attempts++;
+            if (kb <= maxKB || quality <= 0.05 || attempts > 20) {
+              resolve({ blob: b, kb: Math.round(kb*10)/10, quality: Math.round(quality*100) });
+            } else {
+              quality = Math.max(0.01, quality - 0.06);
+              tryCompress();
+            }
+          }, 'image/webp', quality);
+        };
+        tryCompress();
+      }, 'image/webp', 0.92);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function renderCard(card, file, result) {
+  const origKB = Math.round(file.size / 1024 * 10) / 10;
+  const saved = Math.round((1 - result.kb / origKB) * 100);
+  const objURL = URL.createObjectURL(result.blob);
+  const safeName = file.name.replace(/\.[^.]+$/, '') + '.webp';
+  const ok = result.kb <= FIXED_KB;
+  const badge = saved > 0
+    ? `<span class="${ok ? 'badge-saved' : 'badge-warn'}">${ok ? '−'+saved+'%' : '⚠ '+result.kb+' KB'}</span>`
+    : '';
+
+  card.innerHTML = `
+    <img src="${objURL}" class="result-thumb" alt="">
+    <div class="result-info">
+      <div class="result-name">${safeName}</div>
+      <div class="result-meta">
+        <span class="result-size">${origKB} KB → <strong style="color:${ok?'var(--green-dark)':'var(--warn)'};">${result.kb} KB</strong></span>
+        ${badge}
+      </div>
+    </div>
+    <a href="${objURL}" download="${safeName}" class="btn-download">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download
+    </a>
+  `;
+}
+
+async function downloadZip() {
+  const btn = document.getElementById('dl-zip-btn');
+  btn.innerHTML = `<span class="spin">⟳</span> Zipping…`;
+  btn.disabled = true;
+  try {
+    const jszip = new JSZip();
+    const folder = jszip.folder('converted-webp');
+    for (const { file, result } of results) {
+      folder.file(file.name.replace(/\.[^.]+$/, '') + '.webp', result.blob);
+    }
+    const zipBlob = await jszip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 1 } });
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'converted-webp.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch(e) {}
+  btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download ZIP`;
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
